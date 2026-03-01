@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hand Strike Arena</title>
+
+ 
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <div id="startScreen" class="overlay-screen">
+    <div class="screen-content">
+      <div class="title-container">
+        <div class="title-glow">NEURAL STRIKE</div>
+        <div class="title-main">ARENA</div>
+        <div class="title-sub">Real-Time Hand Gesture Combat</div>
+      </div>
+      <div class="instructions-box">
+        <div class="inst-row"><i class="fa-solid fa-crosshairs"></i> Aim with your <strong>index finger tip</strong></div>
+        <div class="inst-row"><i class="fa-solid fa-hand"></i> <strong>Raise your hand fully</strong>to shoot</div>
+        <div class="inst-row"><i class="fa-solid fa-skull"></i> Destroy enemies before they escape</div>
+        <div class="inst-row"><i class="fa-solid fa-heart"></i> 5 lives — enemies escaping costs a life</div>
+        <div class="inst-row"><i class="fa-solid fa-mouse-pointer"></i> Mouse click &amp; spacebar also work</div>
+      </div>
+      <div class="camera-warning">
+        <i class="fa-solid fa-camera"></i> Camera access required for hand tracking
+      </div>
+      <button id="startBtn" class="neon-btn">
+        <span>ENTER ARENA</span>
+        <div class="btn-glow"></div>
+      </button>
+    </div>
+    <div class="grid-bg"></div>
+  </div>
+
+ 
+  <div id="tutorialOverlay" class="hidden">
+    <div id="tutorialBox">
+      <div id="tutorialIcon"></div>
+      <div id="tutorialText"></div>
+      <div id="tutorialSubText"></div>
+    </div>
+    <div id="tutorialProgressBar">
+      <div id="tutorialBarFill"></div>
+    </div>
+    <button id="tutorialSkip">SKIP <i class="fa-solid fa-forward-step"></i></button>
+  </div>
+
+  <div id="gameOverScreen" class="overlay-screen hidden">
+    <div class="go-red-bg"></div>
+    <div class="screen-content go-content">
+      <div class="gameover-icon"><i class="fa-solid fa-skull-crossbones"></i></div>
+      <div class="gameover-title">GAME OVER</div>
+      <div class="go-stats">
+        <div class="go-stat-item">
+          <div class="go-stat-label">FINAL SCORE</div>
+          <div class="go-stat-value cyan" id="finalScore">0</div>
+        </div>
+        <div class="go-stat-item">
+          <div class="go-stat-label">ACCURACY</div>
+          <div class="go-stat-value yellow" id="finalAccuracy">0%</div>
+        </div>
+        <div class="go-stat-item">
+          <div class="go-stat-label">BEST COMBO</div>
+          <div class="go-stat-value pink" id="finalCombo">x1</div>
+        </div>
+        <div class="go-stat-item">
+          <div class="go-stat-label">WAVE REACHED</div>
+          <div class="go-stat-value" id="finalWave">1</div>
+        </div>
+      </div>
+      <button id="restartBtn" class="neon-btn">
+        <span><i class="fa-solid fa-rotate-right"></i> PLAY AGAIN</span>
+        <div class="btn-glow"></div>
+      </button>
+    </div>
+    <div class="grid-bg"></div>
+  </div>
+
+
+  <canvas id="gameCanvas"></canvas>
+
+ 
+  <div id="hud" class="hidden">
+    <div id="scoreDisplay">
+      <div class="hud-label">SCORE</div>
+      <div class="hud-value" id="scoreValue">0</div>
+      <div class="hud-label" style="margin-top:8px">COMBO</div>
+      <div class="hud-combo" id="comboValue">x1</div>
+    </div>
+    <div id="healthDisplay">
+      <div class="hud-label">HEALTH</div>
+      <div class="health-hearts" id="healthHearts">
+        <i class="fa-solid fa-heart heart-icon" data-i="1"></i>
+        <i class="fa-solid fa-heart heart-icon" data-i="2"></i>
+        <i class="fa-solid fa-heart heart-icon" data-i="3"></i>
+        <i class="fa-solid fa-heart heart-icon" data-i="4"></i>
+        <i class="fa-solid fa-heart heart-icon" data-i="5"></i>
+      </div>
+      <div class="hud-label" style="margin-top:8px">WAVE</div>
+      <div class="hud-value" id="waveValue">1</div>
+    </div>
+  </div>
+
+
+  <div id="camPanel" class="hidden">
+    <div class="cam-header">
+      <i class="fa-solid fa-camera"></i>
+      <span>TRACKING</span>
+      <div class="cam-badge" id="camBadge">OFFLINE</div>
+    </div>
+   
+    <canvas id="camCanvas"></canvas>
+    <div class="cam-footer" id="camGestureLabel">Waiting for hand…</div>
+  </div>
+
+ 
+  <div id="readyToFireBadge" class="hidden">
+    <i class="fa-solid fa-gun"></i>
+    <span>READY TO FIRE</span>
+  </div>
+ 
+  <div id="muzzleFlash" class="hidden"></div>
+
+  <button id="debugToggleBtn" class="debug-toggle-btn hidden">
+    <i class="fa-solid fa-bug"></i> HITBOXES
+  </button>
+
+  <div id="aimHint" class="hidden">
+    Raise your hand to shoot &nbsp;·&nbsp; Aim with your index finger
+  </div>
+
+  <div id="fpsCounter">FPS: --</div>
+  <div id="accuracyDisplay" class="hidden">ACC: --%</div>
+
+  <video id="webcamVideo" autoplay playsinline></video>
+
+  <script src="script.js"></script>
+</body>
+</html>
